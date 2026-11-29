@@ -18,7 +18,7 @@ export default function Places({
             <li key={place.id} className="place-item">
               <button onClick={() => onSelectPlace(place)}>
                 <img
-                  src={`http://localhost:3000/${place.image.src}`}
+                  src={`${import.meta.env.VITE_API_BASE_URL}/${place.image.src}`}
                   alt={place.image.alt}
                 />
                 <h3>{place.title}</h3>
