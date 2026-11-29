@@ -17,20 +17,30 @@ export default function AvailablePlaces({ onSelectPlace }) {
       try {
         const places = await fetchAvailablePlaces();
 
-        navigator.geolocation.getCurrentPosition((position) => {
-          const sortedPlaces = sortPlacesByDistance(
-            places,
-            position.coords.latitude,
-            position.coords.longitude
-          );
-          setAvailablePlaces(sortedPlaces);
-          setIsFetching(false);
-        });
+        if (!navigator.geolocation) {
+          setAvailablePlaces(places);
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const sortedPlaces = sortPlacesByDistance(
+              places,
+              position.coords.latitude,
+              position.coords.longitude
+            );
+
+            setAvailablePlaces(sortedPlaces);
+          },
+          () => {
+            setAvailablePlaces(places);
+          }
+        );
       } catch (error) {
         setError({
-          message:
-            error.message || 'Could not fetch places, please try again later.',
+          message: error.message || 'Could not fetch places.'
         });
+      } finally {
         setIsFetching(false);
       }
     }

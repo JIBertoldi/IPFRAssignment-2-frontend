@@ -9,8 +9,11 @@ import { fetchUserPlaces, updateUserPlaces } from './http.js';
 import Error from './components/Error.jsx';
 import { sortPlacesByDistance } from './loc.js';
 
+import Users from './components/Users.jsx';
+
 function App() {
   const selectedPlace = useRef();
+  const [selectedUser, setSelectedUser] = useState(null);
 
   const [userPlaces, setUserPlaces] = useState([]);
   const [isFetching, setIsFetching] = useState(false);
@@ -21,10 +24,22 @@ function App() {
   const [modalIsOpen, setModalIsOpen] = useState(false);
 
   useEffect(() => {
+    if (!selectedUser) {
+      setUserPlaces([]);
+      return;
+    }
+
+    let isCancelled = false;
+
     async function fetchPlaces() {
       setIsFetching(true);
+      setError(null);
+
       try {
-        const places = await fetchUserPlaces();
+        const places = await fetchUserPlaces(selectedUser.id);
+
+        if (isCancelled) return;
+
         if (!navigator.geolocation) {
           setUserPlaces(places);
           setIsFetching(false);
@@ -33,27 +48,40 @@ function App() {
 
         navigator.geolocation.getCurrentPosition(
           (position) => {
+            if (isCancelled) return;
+
             const sortedPlaces = sortPlacesByDistance(
               places,
               position.coords.latitude,
               position.coords.longitude
             );
+
             setUserPlaces(sortedPlaces);
             setIsFetching(false);
           },
           () => {
+            if (isCancelled) return;
+
             setUserPlaces(places);
             setIsFetching(false);
           }
         );
       } catch (error) {
-        setError({ message: error.message || 'Failed to fetch user places.' });
-        setIsFetching(false);
+        if (!isCancelled) {
+          setError({
+            message: error.message || 'Failed to fetch user places.'
+          });
+          setIsFetching(false);
+        }
       }
     }
 
     fetchPlaces();
-  }, []);
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedUser?.id]);
 
   function handleStartRemovePlace(place) {
     setModalIsOpen(true);
@@ -65,6 +93,8 @@ function App() {
   }
 
   async function handleSelectPlace(selectedPlace) {
+    if (!selectedUser) return;
+
     if (userPlaces.some((place) => place.id === selectedPlace.id)) {
       return;
     }
@@ -88,7 +118,7 @@ function App() {
     setUserPlaces(updatedPlaces);
 
     try {
-      await updateUserPlaces(updatedPlaces);
+      await updateUserPlaces(selectedUser.id, updatedPlaces);
     } catch (error) {
       setUserPlaces(userPlaces);
       setErrorUpdatingPlaces({
@@ -107,6 +137,7 @@ function App() {
 
       try {
         await updateUserPlaces(
+          selectedUser.id,
           userPlaces.filter((place) => place.id !== selectedPlace.current.id)
         );
       } catch (error) {
@@ -143,7 +174,7 @@ function App() {
           onConfirm={handleRemovePlace}
         />
       </Modal>
-
+      <Users onUserChange={setSelectedUser} />
       <header>
         <img src={logoImg} alt="Stylized globe" />
         <h1>PlacePicker</h1>
@@ -153,10 +184,17 @@ function App() {
         </p>
       </header>
       <main>
-        {error && <Error title="An error occurred!" message={error.message} />}
-        {!error && (
+        {!selectedUser && (
+          <p>Select a user to see their personal places.</p>
+        )}
+
+        {selectedUser && error && (
+          <Error title="An error occurred!" message={error.message} />
+        )}
+
+        {selectedUser && !error && (
           <Places
-            title="I'd like to visit ..."
+            title={`Places selected by ${selectedUser.name}`}
             fallbackText="Select the places you would like to visit below."
             isLoading={isFetching}
             loadingText="Fetching your places..."
