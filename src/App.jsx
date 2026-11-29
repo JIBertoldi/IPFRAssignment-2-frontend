@@ -7,6 +7,7 @@ import logoImg from './assets/logo.png';
 import AvailablePlaces from './components/AvailablePlaces.jsx';
 import { fetchUserPlaces, updateUserPlaces } from './http.js';
 import Error from './components/Error.jsx';
+import { sortPlacesByDistance } from './loc.js';
 
 function App() {
   const selectedPlace = useRef();
@@ -24,12 +25,31 @@ function App() {
       setIsFetching(true);
       try {
         const places = await fetchUserPlaces();
-        setUserPlaces(places);
+        if (!navigator.geolocation) {
+          setUserPlaces(places);
+          setIsFetching(false);
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const sortedPlaces = sortPlacesByDistance(
+              places,
+              position.coords.latitude,
+              position.coords.longitude
+            );
+            setUserPlaces(sortedPlaces);
+            setIsFetching(false);
+          },
+          () => {
+            setUserPlaces(places);
+            setIsFetching(false);
+          }
+        );
       } catch (error) {
         setError({ message: error.message || 'Failed to fetch user places.' });
+        setIsFetching(false);
       }
-
-      setIsFetching(false);
     }
 
     fetchPlaces();
@@ -45,20 +65,30 @@ function App() {
   }
 
   async function handleSelectPlace(selectedPlace) {
-    // await updateUserPlaces([selectedPlace, ...userPlaces]);
+    if (userPlaces.some((place) => place.id === selectedPlace.id)) {
+      return;
+    }
 
-    setUserPlaces((prevPickedPlaces) => {
-      if (!prevPickedPlaces) {
-        prevPickedPlaces = [];
+    let updatedPlaces = [selectedPlace, ...userPlaces];
+
+    if (navigator.geolocation) {
+      const position = await new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(resolve, resolve);
+      });
+
+      if (position.coords) {
+        updatedPlaces = sortPlacesByDistance(
+          updatedPlaces,
+          position.coords.latitude,
+          position.coords.longitude
+        );
       }
-      if (prevPickedPlaces.some((place) => place.id === selectedPlace.id)) {
-        return prevPickedPlaces;
-      }
-      return [selectedPlace, ...prevPickedPlaces];
-    });
+    }
+
+    setUserPlaces(updatedPlaces);
 
     try {
-      await updateUserPlaces([selectedPlace, ...userPlaces]);
+      await updateUserPlaces(updatedPlaces);
     } catch (error) {
       setUserPlaces(userPlaces);
       setErrorUpdatingPlaces({
