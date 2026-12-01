@@ -96,7 +96,7 @@ function Users({ onUserChange, onCreateUser }) {
                 />
             )}
             <label htmlFor="existing-user-select" style={{ fontWeight: 600 }}>
-                Usuario:
+                User:
             </label>
             <select
                 id="existing-user-select"
@@ -112,7 +112,7 @@ function Users({ onUserChange, onCreateUser }) {
                     color: '#1e293b',
                 }}
             >
-                <option value="">Selecciona un usuario</option>
+                <option value="">Select a user</option>
                 {users.map((user) => (
                     <option key={user.id} value={String(user.id)}>
                         {user.name}
@@ -122,13 +122,20 @@ function Users({ onUserChange, onCreateUser }) {
             {selectedUserName && (
                 <div
                     style={{
+                        position: 'fixed',
+                        top: '1rem',
+                        left: '1rem',
+                        zIndex: 1001,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: '0.75rem',
+                        maxWidth: '18rem',
                         padding: '0.45rem 0.6rem',
                         borderRadius: '8px',
-                        background: '#f1f5f9',
+                        border: '1px solid #e2e8f0',
+                        background: '#fff',
+                        boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
                     }}
                 >
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -138,8 +145,8 @@ function Users({ onUserChange, onCreateUser }) {
                         type="button"
                         onClick={handleDeleteUser}
                         disabled={isDeleting}
-                        aria-label={`Eliminar usuario ${selectedUserName}`}
-                        title="Eliminar usuario"
+                        aria-label={`Delete user ${selectedUserName}`}
+                        title="Delete user"
                         style={{
                             flexShrink: 0,
                             width: '1.8rem',
@@ -175,7 +182,7 @@ function Users({ onUserChange, onCreateUser }) {
                     cursor: 'pointer',
                 }}
             >
-                Crear usuario
+                Create user
             </button>
         </div>
     );
